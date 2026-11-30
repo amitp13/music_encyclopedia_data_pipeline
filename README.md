@@ -1,2 +1,20 @@
-# music_encyclopedia_data_pipeline
-An analytics project that models listening activity data from ListenBrainz and music encyclopedia from MusicBrainz database under one house to spawn analytics projects. 
+# Music & Listening Analytics Warehouse 
+
+This project is an end-to-end data engineering and analytics platform that unifies canonical music metadata from **MusicBrainz** with high-volume playback event streams from **ListenBrainz**. Designed for continuous ingestion, dimensional modeling, and incremental transformation, this repository provides a production-style foundation for developing scalable data pipelines and downstream music analytics.
+
+## Introduction
+
+Music metadata and user listening behavior live in two distinct worlds: rich, relational catalog entities (artists, recordings, releases, works, and labels) and high-velocity, append-only event logs (user listens, timestamps, and unmapped playback strings). By resolving raw listening events against structured catalog attributes, the platform enables repeatable data modeling, entity resolution, and downstream analytics—such as listener retention, catalog coverage, artist discovery funnels, and temporal listening trends. This project bridges both open datasets from the [MetaBrainz Foundation](https://metabrainz.org) inside a unified analytical warehouse:
+
+1. **[MusicBrainz](https://musicbrainz.orgdoc/MusicBrainz_Database):** Provides canonical MusicBrainz Identifiers (MBIDs), structured entity hierarchies, and community-curated catalog attributes via [database dumps and replication feeds](https://musicbrainz.orgdoc/MusicBrainz_Database/Download).
+2. **[ListenBrainz](https://listenbrainz.org):** Provides historical playback histories and real-time scrobble events via [MetaBrainz public datasets](https://metabrainz.orgdatasets) and the [ListenBrainz API](https://readthedocs.io).
+
+
+## Core Objectives
+
+* **Unified Data Foundation:** Ingest and normalize static/slowly changing catalog dumps from MusicBrainz alongside high-volume event streams from ListenBrainz.
+* **Continuous Orchestration:** Automate extraction, schema validation, incremental loading, and transformation runs on a scheduled and event-driven cadence.
+* **Analytics Engineering & Modeling:** Transform raw, semi-structured data into clean staging, intermediate, and analytics-ready dimensional models (star schemas and One Big Table marts) using modular SQL.
+* **Entity Resolution & Data Quality:** Map raw MessyBrainz IDs (MSIDs) to canonical MBIDs while enforcing automated data quality tests, deduplication, and freshness checks.
+* **Extensible Analytics Layer:** Serve curated datasets ready for BI dashboards, ad-hoc exploration, recommendation prototypes, and statistical modeling.
+
