@@ -1,20 +1,40 @@
-# Music & Listening Analytics Warehouse 
+# Music & Listening Analytics Warehouse
 
-This project is an end-to-end data engineering and analytics platform that unifies canonical music metadata from **MusicBrainz** with high-volume playback event streams from **ListenBrainz**. Designed for continuous ingestion, dimensional modeling, and incremental transformation, this repository provides a production-style foundation for developing scalable data pipelines and downstream music analytics.
+This project is an end-to-end data engineering platform that combines music catalog data from **MusicBrainz** with listening history from **ListenBrainz**. It ingests both datasets on a schedule, loads them incrementally, and models them into analytics-ready tables in a single warehouse.
+
+> **Status:** In progress. The AWS infrastructure (S3 storage and Terraform remote state) is in place. Ingestion, modeling and orchestration are being built next.
 
 ## Introduction
 
-Music metadata and user listening behavior live in two distinct worlds: rich, relational catalog entities (artists, recordings, releases, works, and labels) and high-velocity, append-only event logs (user listens, timestamps, and unmapped playback strings). By resolving raw listening events against structured catalog attributes, the platform enables repeatable data modeling, entity resolution, and downstream analytics—such as listener retention, catalog coverage, artist discovery funnels, and temporal listening trends. This project bridges both open datasets from the [MetaBrainz Foundation](https://metabrainz.org) inside a unified analytical warehouse:
+Music metadata and listening behavior come in two different shapes. The catalog is relational: artists, recordings, releases, works and labels. Listening history is a log of events: who played which track, and when. Joining the two lets each listen carry full catalog details, so the data can support analysis such as listener retention, catalog coverage and listening trends over time.
 
-* **[MusicBrainz](https://musicbrainz.org/):** Provides canonical MusicBrainz Identifiers (MBIDs), structured entity hierarchies, and community-curated catalog attributes via [MusicBrainz PostgreSQL & JSON Dumps](https://metabrainz.org/datasets/postgres-dumps).
-* **[ListenBrainz](https://listenbrainz.org/):** Provides historical playback histories and real-time scrobble events via [MetaBrainz Datasets](https://metabrainz.org/datasets) and the [ListenBrainz API](https://listenbrainz.readthedocs.io/en/latest/users/api/index.html).
+Both datasets are open data from the [MetaBrainz Foundation](https://metabrainz.org):
 
+1. **[MusicBrainz](https://musicbrainz.org/):** the music catalog, with a unique MusicBrainz Identifier (MBID) for each artist, recording and release. Ingested from the [MusicBrainz PostgreSQL dumps](https://metabrainz.org/datasets/postgres-dumps), which are published twice a week.
+2. **[ListenBrainz](https://listenbrainz.org/):** listening history submitted by all ListenBrainz users. Ingested from the [ListenBrainz data dumps](https://listenbrainz.readthedocs.io/en/latest/users/listenbrainz-dumps.html): a full export published around the 1st and 15th of each month, plus daily incremental dumps.
 
 ## Core Objectives
 
-* **Unified Data Foundation:** Ingest and normalize static/slowly changing catalog dumps from MusicBrainz alongside high-volume event streams from ListenBrainz.
-* **Continuous Orchestration:** Automate extraction, schema validation, incremental loading, and transformation runs on a scheduled and event-driven cadence.
-* **Analytics Engineering & Modeling:** Transform raw, semi-structured data into clean staging, intermediate, and analytics-ready dimensional models (star schemas and One Big Table marts) using modular SQL.
-* **Entity Resolution & Data Quality:** Map raw MessyBrainz IDs (MSIDs) to canonical MBIDs while enforcing automated data quality tests, deduplication, and freshness checks.
-* **Extensible Analytics Layer:** Serve curated datasets ready for BI dashboards, ad-hoc exploration, recommendation prototypes, and statistical modeling.
+1. **Unified data foundation:** ingest the MusicBrainz catalog and the ListenBrainz listening history into one storage layer.
+2. **Scheduled orchestration:** automate the download, validation, incremental loading and transformation of the daily ListenBrainz dumps, with a separate, less frequent refresh of the MusicBrainz catalog.
+3. **Dimensional modeling:** transform raw data into clean staging tables and analytics-ready dimensional models using SQL.
+4. **Entity resolution and data quality:** link listens to MusicBrainz entities by MBID where an MBID is available, report how many listens remain unmapped, and enforce data quality checks, deduplication and freshness checks.
+5. **Analytics layer:** serve curated tables ready for dashboards and ad hoc analysis.
 
+## Infrastructure
+
+The AWS infrastructure is defined in code with Terraform, in region `us-east-2`.
+
+1. **Raw data bucket (`amit-music-raw`):** the landing zone for downloaded dump files. Versioning is enabled, and public access is blocked.
+2. **Remote state:** Terraform state is stored in a separate S3 bucket (`amit-music-tfstate`) with versioning, encryption and S3-native state locking (`use_lockfile`).
+
+## Repository Structure
+
+```
+infra/
+  bootstrap/   One-time setup: creates the Terraform state bucket (uses local state)
+  main/        Main infrastructure: the raw data bucket (state stored in S3)
+requirements.txt
+```
+
+`bootstrap/` is applied once to create the state bucket. `main/` stores its state in that bucket and holds all other infrastructure.
